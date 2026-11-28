@@ -1,17 +1,31 @@
-﻿Sub Main
+﻿Sub Main()
     ' Only run if this is an assembly document
     If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
     
     Dim oGADoc As AssemblyDocument = ThisDoc.Document
     
-    ' Prompt for PO Qty at the assembly level
-    Dim BatchQTY As String
-    BatchQTY = iProperties.Value("Custom", "PO Qty")
+    ' Check 3Ti Assembly Number and 3Ti Part Number
+    Dim asmNum As String = iProperties.Value("Custom", "3Ti Assembly Number")
+    Dim partNum As String = iProperties.Value("Custom", "3Ti Part Number")
     
-    If BatchQTY = "" Or BatchQTY = "0" Then
-        BatchQTY = InputBox("Enter Quantity of Purchase Order for: " & oGADoc.DisplayName, "P.O. QTY", "")
-        iProperties.Value("Custom", "PO Qty") = BatchQTY
+    ' Only run if Assembly Number = 01 AND Part Number = 000
+    If Not (asmNum = "01" And partNum = "000") Then
+        'MessageBox.Show("Process terminated: Master assembly must have 3Ti Assembly Number = 01 AND 3Ti Part Number = 000.", "Condition Not Met")
+        Exit Sub
     End If
+    
+    ' Prompt for PO Qty at the master assembly level
+    Dim masterQty As String = iProperties.Value("Custom", "PO Qty")
+    Dim newQty As String = InputBox("Enter Quantity of Purchase Order for: " & oGADoc.DisplayName, "P.O. QTY", masterQty)
+    
+    ' If user cancels or leaves unchanged, exit without updating anything
+    If newQty = "" Or newQty = masterQty Then
+        'MessageBox.Show("PO Qty unchanged or ignored. No updates applied.", "Process Cancelled")
+        Exit Sub
+    End If
+    
+    ' Update master assembly PO Qty
+    iProperties.Value("Custom", "PO Qty") = newQty
     
     ' Setup BOM views
     Dim oBOM As BOM = oGADoc.ComponentDefinition.BOM
@@ -21,36 +35,33 @@
         .StructuredViewFirstLevelOnly = False
     End With
     
-    ' Update parts and assemblies directly from BOM
+    ' Update parts and assemblies only if master Qty was changed
     Dim oBOMViewPO As BOMView = oBOM.BOMViews.Item("Parts Only")
-    Call SetPartQTYsFromBOM(oBOMViewPO, CInt(BatchQTY))
+    SetPartQTYsFromBOM(oBOMViewPO, CInt(newQty))
     
     Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
-    Call SetAssemblyQTYsFromBOM(oBOMViewStruc.BOMRows, CInt(BatchQTY))
+    SetAssemblyQTYsFromBOM(oBOMViewStruc.BOMRows, CInt(newQty))
 End Sub
 
 ' Update part quantities to match BOM directly
-Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView, ByVal BatchQTY As Integer)
+Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView, ByVal masterQty As Integer)
     For Each oBOMRowPO In oBOMViewPO.BOMRows
         Dim oCompDef As ComponentDefinition = oBOMRowPO.ComponentDefinitions.Item(1)
         Dim oRowDoc As Document = oCompDef.Document
         
-        Dim Qty As Integer = oBOMRowPO.TotalQuantity
-        
         If oRowDoc.IsModifiable = True Then
-            ' Directly set PO Qty equal to BOM Qty * batch multiplier
-            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = Qty * BatchQTY
+            Dim qty As Integer = oBOMRowPO.TotalQuantity
+            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = qty * masterQty
         End If
     Next
 End Sub
 
 ' Update assembly quantities recursively
-Private Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
+Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
     For Each oBOMRowStruct In oBOMRows
         Dim oCompDef As ComponentDefinition = oBOMRowStruct.ComponentDefinitions.Item(1)
         Dim oRowDoc As Document = oCompDef.Document
         
-        ' Skip non-normal BOM structures or non-modifiable docs
         If Not (TypeOf oCompDef Is AssemblyComponentDefinition And oCompDef.BOMStructure = BOMStructureEnum.kNormalBOMStructure) Then Continue For
         If oRowDoc.IsModifiable = False Then Continue For
         
@@ -62,7 +73,7 @@ Private Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As 
         
         ' Recurse into child rows
         If Not (oBOMRowStruct.ChildRows Is Nothing) Then
-            Call SetAssemblyQTYsFromBOM(oBOMRowStruct.ChildRows, oQty)
+            SetAssemblyQTYsFromBOM(oBOMRowStruct.ChildRows, oQty)
         End If
     Next
 End Sub

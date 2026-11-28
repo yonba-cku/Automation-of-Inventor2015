@@ -6,6 +6,6 @@
                Parameter("Thickness")
     
     ' Update both properties with the same value
-    iProperties.Value("Custom", "Flat Size") = flatSize
+    'iProperties.Value("Custom", "Flat Size") = flatSize 'This store the flatSize value; by commenting it out, the flatSize will be stored on stock number
     iProperties.Value("Custom", "Stock Number") = flatSize
 End Sub

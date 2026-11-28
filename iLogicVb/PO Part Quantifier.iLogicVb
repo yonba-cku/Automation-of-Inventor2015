@@ -1,11 +1,20 @@
-﻿Dim BatchQTY As String
-Dim partName As String
-
-partName = ThisDoc.Document.DisplayName   ' or use iProperties.Value("Custom","3Ti Assembly Number")
-
-BatchQTY = iProperties.Value("Custom", "PO Qty")
-
-If BatchQTY = "" Or BatchQTY = "0" Then
-    BatchQTY = InputBox("Enter Quantity of Purchase Order for: " & partName, "P.O. QTY", "")
-    iProperties.Value("Custom", "PO Qty") = BatchQTY
-End If
+﻿Sub Main()
+    ' Run only if this is a part document
+    If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kPartDocumentObject Then Exit Sub
+    
+    Dim partDoc As PartDocument = ThisDoc.Document
+    Dim partName As String = partDoc.DisplayName
+    
+    ' Get values from iProperties (stored as strings)
+    Dim asmNum As String = iProperties.Value("Custom", "3Ti Assembly Number")
+    Dim partNum As String = iProperties.Value("Custom", "3Ti Part Number")
+    
+    ' Only run if Assembly Number = "00" OR Part Number = "001"
+    If (asmNum = "00" And partNum = "001") Then
+        Dim currentQty As String = iProperties.Value("Custom", "PO Qty")
+        Dim newQty As String = InputBox("Enter Quantity of Purchase Order for: " & partName, "P.O. QTY", currentQty)
+        
+        ' Update with new value
+        iProperties.Value("Custom", "PO Qty") = newQty
+    End If
+End Sub

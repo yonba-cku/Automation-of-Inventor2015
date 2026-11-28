@@ -56,7 +56,7 @@
         Dim objSPVoice As Object
         objSPVoice = CreateObject("SAPI.SpVoice")
         'objSPVoice.Speak("The following iProperties are missing in assembly " & assyName & ": " & Replace(missingList, vbCrLf, ", ")) 'REMOVE COMMENT TO ADD SPEAK OF MISSING LIST
-		objSPVoice.Speak("iProperties are missing in part" & assyName) 'Shorten voice alert
+		'objSPVoice.Speak("iProperties are missing in Assembly" & assyName) 'Shorten voice alert
 
 
         ' Popup message listing missing properties with assembly name

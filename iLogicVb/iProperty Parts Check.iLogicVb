@@ -34,7 +34,7 @@
         ' Voice alert with part name
         Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
         'objSPVoice.Speak("The following iProperties are missing in part " & partName) & ": " & Replace(missingList, vbCrLf, ", ")) 'REMOVE COMMENT TO ADD SPEAK OF MISSING LIST
-		objSPVoice.Speak("iProperties are missing in part" & partName) 'Shorten voice alert
+		'objSPVoice.Speak("iProperties are missing in part" & partName) 'Shorten voice alert
 
         ' Popup message listing missing properties with part name
         Dim msg As String = "Part: " & partName & vbCrLf & vbCrLf & _

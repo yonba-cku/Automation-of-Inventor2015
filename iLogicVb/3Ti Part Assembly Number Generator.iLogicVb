@@ -26,42 +26,43 @@ Private Sub UpdateCustomProperties(rows As BOMRowsEnumerator, parentAsmNum As St
         Dim itemNum As String = row.ItemNumber
         Dim userPS As PropertySet = doc.PropertySets.Item("Inventor User Defined Properties")
 
-        ' If this is an assembly → assign A-### and treat it as new parent
+        ' Assemblies → assign A-### and recurse
         If TypeOf compDef Is AssemblyComponentDefinition Then
             Dim asmValue As String = "A-" & itemNum
-            Try
-                userPS.Item("3Ti Assembly Number").Value = asmValue
-            Catch
+            On Error Resume Next
+            userPS.Item("3Ti Assembly Number").Value = asmValue
+            If Err.Number <> 0 Then
                 userPS.Add(asmValue, "3Ti Assembly Number")
-            End Try
+                Err.Clear
+            End If
+            On Error Goto 0
 
-            ' Save assembly
             doc.Save()
 
-            ' Recurse into children, passing this assembly number down
+            ' Recurse into children with updated assembly number
             If Not (row.ChildRows Is Nothing) Then
                 UpdateCustomProperties(row.ChildRows, asmValue)
             End If
 
+        ' Parts → assign P-### and inherit parent assembly number
         ElseIf TypeOf compDef Is PartComponentDefinition Then
-            ' Parts → assign P-### and also inherit parent assembly number
             Dim partValue As String = "P-" & itemNum
-            Try
-                userPS.Item("3Ti Part Number").Value = partValue
-            Catch
+            On Error Resume Next
+            userPS.Item("3Ti Part Number").Value = partValue
+            If Err.Number <> 0 Then
                 userPS.Add(partValue, "3Ti Part Number")
-            End Try
-
-            ' Also assign parent assembly number to the part
-            If parentAsmNum <> "" Then
-                Try
-                    userPS.Item("3Ti Assembly Number").Value = parentAsmNum
-                Catch
-                    userPS.Add(parentAsmNum, "3Ti Assembly Number")
-                End Try
+                Err.Clear
             End If
 
-            ' Save part
+            If parentAsmNum <> "" Then
+                userPS.Item("3Ti Assembly Number").Value = parentAsmNum
+                If Err.Number <> 0 Then
+                    userPS.Add(parentAsmNum, "3Ti Assembly Number")
+                    Err.Clear
+                End If
+            End If
+            On Error Goto 0
+
             doc.Save()
         End If
     Next
