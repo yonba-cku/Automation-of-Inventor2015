@@ -1,0 +1,16 @@
+﻿
+If iProperties.Material = "Generic" Then
+		'___Use windows voice command____________
+	Dim objSPVoice,colVoices
+	objSPVoice = CreateObject("SAPI.SpVoice")
+	objSPVoice.Speak ("Material should not be Generic")
+	
+	i = MessageBox.Show("Material should not be Generic. Please select appropriate Material", "Material Check", MessageBoxButtons.OK, MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
+End If
+
+
+
+
+
+
+

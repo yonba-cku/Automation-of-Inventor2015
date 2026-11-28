@@ -1,0 +1,75 @@
+﻿EmptyProperties = 0
+
+If Len(iProperties.Value("Custom", "Assembly Name")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Agent")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Orig.ECN Date")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Orig.ECN#")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Machine Model")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Dim Unit")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Checked by")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Drawn by")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Drawing Number")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+
+
+If EmptyProperties > 0 Then
+	'___Use windows voice command____________
+	Dim objSPVoice,colVoices
+	objSPVoice = CreateObject("SAPI.SpVoice")
+	objSPVoice.Speak ("not all i properties have been filled out")
+	
+	i = MessageBox.Show("Not all iProperties have been filled out. Please enter the appropriate information!", "iProperties Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
+
+	iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
+
+End If
+
+If Len(iProperties.Value("Custom", "Released By")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Released Date")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "PJO#")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "PO#")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If EmptyProperties > 0 Then
+
+	i = MessageBox.Show("Please fill-out For Production Stamp Tab with appropriate information!", "For Production Stamp Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
+
+	iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
+	
+End If

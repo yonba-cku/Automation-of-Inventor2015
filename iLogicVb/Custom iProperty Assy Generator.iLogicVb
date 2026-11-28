@@ -1,0 +1,32 @@
+﻿customPropertySet = ThisDoc.Document.PropertySets.Item("Inventor User Defined Properties")
+
+Dim iprop(9) As String
+iprop(1) = "Hardness"
+iprop(2) = "Finish"
+iprop(3) = "Client Part#"
+iprop(4) = "Plating"
+iprop(5) = "Assy Material"
+iprop(6) = "3Ti Assembly Number"
+iprop(7) = "3Ti Part Number"
+iprop(8) = "BOM Qty"
+iprop(9) = "PO Qty"
+
+For k = 1 To 9
+Dim prop(k) As String
+    Try
+        prop(k) = iProperties.Value("Custom", iprop(k))
+    Catch
+        'Assume error means not found
+        customPropertySet.Add("", iprop(k))
+        iProperties.Value("Custom", iprop(k)) = "null"
+    End Try
+Next
+
+For j = 1 To 9
+    Dim var(j) As String
+    If iProperties.Value("Custom", iprop(j)) = "null" Then
+        var(j) = InputBox("A value is needed for iProperty: " & iprop(j), "Warning", "")
+        iProperties.Value("Custom", iprop(j)) = var(j)
+    End If
+Next 
+ 

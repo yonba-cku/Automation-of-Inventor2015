@@ -1,0 +1,47 @@
+﻿EmptyProperties = 0
+
+If Len(iProperties.Value("Project", "Description")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Project", "Revision Number")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Project", "Stock Number")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "3Ti Assembly Number")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "3Ti Part Number")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Finish")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Plating")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+If Len(iProperties.Value("Custom", "Client Part#")) = 0 Then
+	EmptyProperties = EmptyProperties +1
+End If
+
+
+
+If EmptyProperties > 0 Then
+	'___Use windows voice command____________
+	Dim objSPVoice,colVoices
+	objSPVoice = CreateObject("SAPI.SpVoice")
+	objSPVoice.Speak ("not all i properties have been filled out")
+	
+	i = MessageBox.Show("Not all iProperties have been filled out. Please enter the appropriate information", "iProperties Check", MessageBoxButtons.OK, MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
+
+	iLogicForm.ShowGlobal("iProperty Assembly Editor", FormMode.Modal)
+
+End If 

@@ -1,0 +1,77 @@
+﻿Sub Main
+	If iProperties.Value("Project", "Project") = "SUB" Then
+	Exit Sub
+	
+	End If
+
+    Dim oGADoc As AssemblyDocument
+    oGADoc = ThisDoc.Document
+    
+    BatchQTY = InputBox("Enter Quantity of Purchase Order", "P.O. QTY", "")
+    iProperties.Value("Custom", "PO Qty") = BatchQTY
+    
+    Dim oBOM As BOM
+     oBOM = oGADoc.ComponentDefinition.BOM
+
+    With oBOM
+        .PartsOnlyViewEnabled = True
+        .StructuredViewEnabled = True
+        .StructuredViewFirstLevelOnly = False
+    End With
+    
+    Call PurgeBatchQTY(oGADoc)
+    
+    Dim oBOMViewPO As BOMView = oBOM.BOMViews.Item("Parts Only")
+    Call SetBatchPartQTYs(oBOMViewPO, BatchQTY)
+    
+    Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
+    Call SetBatchAssemblyQTYs(oBOMViewStruc.BOMRows, BatchQTY)
+
+End Sub
+
+Sub PurgeBatchQTY(oDoc As Document)
+    For Each oSubDoc in oDoc.AllReferencedDocuments
+        If oSubDoc.IsModifiable = True Then
+            iProperties.Value(System.IO.Path.GetFileName(oSubDoc.FullFileName), "Custom", "PO Qty") = 0
+        End If
+    Next
+End Sub
+
+Sub SetBatchPartQTYs(ByVal oBOMViewPO As BOMView, ByVal BatchQTY As Integer)
+
+    For Each oBOMRowPO In oBOMViewPO.BOMRows
+        oCompDef = oBOMRowPO.ComponentDefinitions.Item(1)
+        oRowDoc = oCompDef.Document
+        
+        Dim Qty As Integer = oBOMRowPO.TotalQuantity
+        
+        If oRowDoc.IsModifiable = True Then
+            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = Qty * BatchQTY
+        End If
+    Next
+    
+End Sub
+
+Private Sub SetBatchAssemblyQTYs(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
+    
+    Dim oQty As Integer
+    
+    For Each oBOMRowStruct In oBOMRows
+        oCompDef = oBOMRowStruct.ComponentDefinitions.Item(1)
+        oRowDoc = oCompDef.Document
+        
+        'Single line Check + Continues:
+        If Not (TypeOf oCompDef Is AssemblyComponentDefinition And oCompDef.BOMStructure = BOMStructureEnum.kNormalBOMStructure) Then Continue For
+        If oRowDoc.IsModifiable = False Then Continue For
+        'Resume functionality
+        
+        oQty = oBOMRowStruct.ItemQuantity * oParentQty
+            
+        iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = oQty + iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty")
+            
+        If Not (oBOMRowStruct.ChildRows Is Nothing) Then
+            Call SetBatchAssemblyQTYs(oBOMRowStruct.ChildRows, oQty)
+        End If
+    Next
+End Sub
+ 

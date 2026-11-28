@@ -1,0 +1,4 @@
+﻿iProperties.Value("Custom", "Flat Size")= Round(SheetMetal.FlatExtentsLength, 3)  & """" & " x " & Round(SheetMetal.FlatExtentsWidth, 3)  & """" & " x " & Parameter("Thickness") & """"
+
+
+

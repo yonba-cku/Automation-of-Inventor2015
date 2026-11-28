@@ -1,0 +1,4 @@
+﻿If iProperties.Value("Custom", "3Ti Assembly Number")= "00" Then
+iProperties.Value("Custom", "BOM QTY")= "1"
+
+End If

@@ -1,0 +1,62 @@
+﻿If iProperties.Value("Custom", "3Ti Assembly Number")=  "01" Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "02"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "03"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "04"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "05"	Then
+
+	Exit Sub
+	End If	
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "06"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "07"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "08"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "09"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "10"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "11"	Then
+
+	Exit Sub
+	End If
+
+If iProperties.Value("Custom", "3Ti Assembly Number")= "12"	Then
+
+	Exit Sub
+End If
+
+BatchQTY = InputBox("Enter Quantity of Purchase Order", "P.O. QTY", "")
+    iProperties.Value("Custom", "PO Qty") = BatchQTY 
