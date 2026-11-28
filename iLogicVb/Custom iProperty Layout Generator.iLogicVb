@@ -49,8 +49,8 @@
     ' If there are missing values, prompt user
     If missingProps <> "" Then
         ' Voice alert with layout name
-        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
-        objSPVoice.Speak("The following iProperties are missing in layout " & layoutName)
+        'Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        'objSPVoice.Speak("The following iProperties are missing in layout " & layoutName)
         
         ' Popup message with layout name
         Dim msg As String = "Layout: " & layoutName & vbCrLf & vbCrLf & _

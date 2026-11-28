@@ -22,7 +22,7 @@
         ' Voice alert with layout name
         Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
         'objSPVoice.Speak("The following layout iProperties are missing in " & layoutName & ": " & Replace(missingList, vbCrLf, ", "))'REMOVE COMMENT TO ADD SPEAK OF MISSING LIST
-		objSPVoice.Speak("iProperties are missing in layout" & layoutName) 'Shorten voice alert
+		'objSPVoice.Speak("iProperties are missing in layout" & layoutName) 'Shorten voice alert
 		
         ' Popup message listing missing properties with layout name
         Dim msg As String = "Layout: " & layoutName & vbCrLf & vbCrLf & _
