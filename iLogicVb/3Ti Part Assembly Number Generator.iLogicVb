@@ -1,0 +1,68 @@
+﻿Sub Main()
+    ' Run only if this is an assembly document
+    If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
+
+    Dim asmDoc As AssemblyDocument = ThisDoc.Document
+    Dim bom As BOM = asmDoc.ComponentDefinition.BOM
+
+    ' Enable Structured BOM view
+    bom.StructuredViewEnabled = True
+    bom.StructuredViewFirstLevelOnly = False
+
+    ' Get Structured BOM view
+    Dim bomView As BOMView = bom.BOMViews.Item("Structured")
+
+    ' Start recursion with no parent assembly number
+    UpdateCustomProperties(bomView.BOMRows, "")
+End Sub
+
+Private Sub UpdateCustomProperties(rows As BOMRowsEnumerator, parentAsmNum As String)
+    For Each row As BOMRow In rows
+        Dim compDef As ComponentDefinition = row.ComponentDefinitions.Item(1)
+        Dim doc As Document = compDef.Document
+
+        If doc Is Nothing OrElse Not doc.IsModifiable Then Continue For
+
+        Dim itemNum As String = row.ItemNumber
+        Dim userPS As PropertySet = doc.PropertySets.Item("Inventor User Defined Properties")
+
+        ' If this is an assembly → assign A-### and treat it as new parent
+        If TypeOf compDef Is AssemblyComponentDefinition Then
+            Dim asmValue As String = "A-" & itemNum
+            Try
+                userPS.Item("3Ti Assembly Number").Value = asmValue
+            Catch
+                userPS.Add(asmValue, "3Ti Assembly Number")
+            End Try
+
+            ' Save assembly
+            doc.Save()
+
+            ' Recurse into children, passing this assembly number down
+            If Not (row.ChildRows Is Nothing) Then
+                UpdateCustomProperties(row.ChildRows, asmValue)
+            End If
+
+        ElseIf TypeOf compDef Is PartComponentDefinition Then
+            ' Parts → assign P-### and also inherit parent assembly number
+            Dim partValue As String = "P-" & itemNum
+            Try
+                userPS.Item("3Ti Part Number").Value = partValue
+            Catch
+                userPS.Add(partValue, "3Ti Part Number")
+            End Try
+
+            ' Also assign parent assembly number to the part
+            If parentAsmNum <> "" Then
+                Try
+                    userPS.Item("3Ti Assembly Number").Value = parentAsmNum
+                Catch
+                    userPS.Add(parentAsmNum, "3Ti Assembly Number")
+                End Try
+            End If
+
+            ' Save part
+            doc.Save()
+        End If
+    Next
+End Sub

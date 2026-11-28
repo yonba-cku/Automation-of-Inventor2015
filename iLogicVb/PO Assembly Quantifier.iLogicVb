@@ -1,9 +1,8 @@
 ﻿Sub Main
-    ' Only run if this is an assembly
+    ' Only run if this is an assembly document
     If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
     
-    Dim oGADoc As AssemblyDocument
-    oGADoc = ThisDoc.Document
+    Dim oGADoc As AssemblyDocument = ThisDoc.Document
     
     ' Prompt for PO Qty at the assembly level
     Dim BatchQTY As String
@@ -15,9 +14,7 @@
     End If
     
     ' Setup BOM views
-    Dim oBOM As BOM
-    oBOM = oGADoc.ComponentDefinition.BOM
-    
+    Dim oBOM As BOM = oGADoc.ComponentDefinition.BOM
     With oBOM
         .PartsOnlyViewEnabled = True
         .StructuredViewEnabled = True
@@ -26,14 +23,14 @@
     
     ' Update parts and assemblies directly from BOM
     Dim oBOMViewPO As BOMView = oBOM.BOMViews.Item("Parts Only")
-    Call SetPartQTYsFromBOM(oBOMViewPO)
+    Call SetPartQTYsFromBOM(oBOMViewPO, CInt(BatchQTY))
     
     Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
     Call SetAssemblyQTYsFromBOM(oBOMViewStruc.BOMRows, CInt(BatchQTY))
 End Sub
 
-' Update part quantities to match BOM directly (no assembly number change)
-Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView)
+' Update part quantities to match BOM directly
+Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView, ByVal BatchQTY As Integer)
     For Each oBOMRowPO In oBOMViewPO.BOMRows
         Dim oCompDef As ComponentDefinition = oBOMRowPO.ComponentDefinitions.Item(1)
         Dim oRowDoc As Document = oCompDef.Document
@@ -41,13 +38,13 @@ Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView)
         Dim Qty As Integer = oBOMRowPO.TotalQuantity
         
         If oRowDoc.IsModifiable = True Then
-            ' Directly set PO Qty equal to BOM Qty
-            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = Qty
+            ' Directly set PO Qty equal to BOM Qty * batch multiplier
+            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = Qty * BatchQTY
         End If
     Next
 End Sub
 
-' Update assembly quantities recursively + assign 3Ti Assembly Number dynamically
+' Update assembly quantities recursively
 Private Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
     For Each oBOMRowStruct In oBOMRows
         Dim oCompDef As ComponentDefinition = oBOMRowStruct.ComponentDefinitions.Item(1)
@@ -62,10 +59,6 @@ Private Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As 
         
         ' Update PO Qty for assemblies
         iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = oQty
-        
-        ' Dynamically set 3Ti Assembly Number based on Structured BOM Item Number
-        Dim ItemNum As String = oBOMRowStruct.ItemNumber
-        iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "3Ti Assembly Number") = ItemNum
         
         ' Recurse into child rows
         If Not (oBOMRowStruct.ChildRows Is Nothing) Then

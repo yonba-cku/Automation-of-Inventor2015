@@ -1,43 +1,42 @@
 ﻿Sub Main
-    ' Only run if this is an assembly
+    ' Only run if this is an assembly document
     If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
     
-    Dim oGADoc As AssemblyDocument
-    oGADoc = ThisDoc.Document
+    Dim oAsmDoc As AssemblyDocument = ThisDoc.Document
+    Dim oBOM As BOM = oAsmDoc.ComponentDefinition.BOM
     
-    ' Setup BOM views
-    Dim oBOM As BOM
-    oBOM = oGADoc.ComponentDefinition.BOM
+    ' Enable Structured BOM view
+    oBOM.StructuredViewEnabled = True
+    oBOM.StructuredViewFirstLevelOnly = False
     
-    With oBOM
-        .PartsOnlyViewEnabled = True
-        .StructuredViewEnabled = True
-        .StructuredViewFirstLevelOnly = False
-    End With
-    
-    ' Update parts and assemblies from BOM
+    ' Get Structured BOM view
     Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
-    Call UpdatePartNumbers(oBOMViewStruc.BOMRows)
+    
+    ' Update part quantities only
+    Call UpdatePartQuantities(oBOMViewStruc.BOMRows)
 End Sub
 
-' Update part numbers dynamically based on BOM Item Number
-Private Sub UpdatePartNumbers(oBOMRows As BOMRowsEnumerator)
-    For Each oBOMRowStruct In oBOMRows
-        Dim oCompDef As ComponentDefinition = oBOMRowStruct.ComponentDefinitions.Item(1)
-        Dim oRowDoc As Document = oCompDef.Document
+' Update PO Qty values for parts based on BOM quantities
+Private Sub UpdatePartQuantities(oBOMRows As BOMRowsEnumerator)
+    For Each oRow As BOMRow In oBOMRows
+        Dim oCompDef As ComponentDefinition = oRow.ComponentDefinitions.Item(1)
+        Dim oDoc As Document = oCompDef.Document
         
         ' Skip non-modifiable docs
-        If oRowDoc.IsModifiable = False Then Continue For
+        If oDoc.IsModifiable = False Then Continue For
         
-        ' If this is a part (not an assembly), update its Part Number
+        ' Only process parts
         If TypeOf oCompDef Is PartComponentDefinition Then
-            Dim ItemNum As String = oBOMRowStruct.ItemNumber
-            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Project", "3Ti Part Number") = ItemNum
+            ' Get BOM quantity
+            Dim qty As Integer = oRow.TotalQuantity
+            
+            ' Update PO Qty for the part
+            iProperties.Value(System.IO.Path.GetFileName(oDoc.FullFileName), "Custom", "PO Qty") = qty
         End If
         
-        ' Recurse into child rows (so nested parts also update)
-        If Not (oBOMRowStruct.ChildRows Is Nothing) Then
-            Call UpdatePartNumbers(oBOMRowStruct.ChildRows)
+        ' Recurse into child rows (nested parts also update)
+        If Not (oRow.ChildRows Is Nothing) Then
+            Call UpdatePartQuantities(oRow.ChildRows)
         End If
     Next
 End Sub
