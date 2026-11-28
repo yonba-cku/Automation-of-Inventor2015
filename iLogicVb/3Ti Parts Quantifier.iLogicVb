@@ -1,4 +1,43 @@
-﻿If iProperties.Value("Custom", "3Ti Assembly Number")= "00" Then
-iProperties.Value("Custom", "BOM QTY")= "1"
+﻿Sub Main
+    ' Only run if this is an assembly
+    If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
+    
+    Dim oGADoc As AssemblyDocument
+    oGADoc = ThisDoc.Document
+    
+    ' Setup BOM views
+    Dim oBOM As BOM
+    oBOM = oGADoc.ComponentDefinition.BOM
+    
+    With oBOM
+        .PartsOnlyViewEnabled = True
+        .StructuredViewEnabled = True
+        .StructuredViewFirstLevelOnly = False
+    End With
+    
+    ' Update parts and assemblies from BOM
+    Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
+    Call UpdatePartNumbers(oBOMViewStruc.BOMRows)
+End Sub
 
-End If
+' Update part numbers dynamically based on BOM Item Number
+Private Sub UpdatePartNumbers(oBOMRows As BOMRowsEnumerator)
+    For Each oBOMRowStruct In oBOMRows
+        Dim oCompDef As ComponentDefinition = oBOMRowStruct.ComponentDefinitions.Item(1)
+        Dim oRowDoc As Document = oCompDef.Document
+        
+        ' Skip non-modifiable docs
+        If oRowDoc.IsModifiable = False Then Continue For
+        
+        ' If this is a part (not an assembly), update its Part Number
+        If TypeOf oCompDef Is PartComponentDefinition Then
+            Dim ItemNum As String = oBOMRowStruct.ItemNumber
+            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Project", "3Ti Part Number") = ItemNum
+        End If
+        
+        ' Recurse into child rows (so nested parts also update)
+        If Not (oBOMRowStruct.ChildRows Is Nothing) Then
+            Call UpdatePartNumbers(oBOMRowStruct.ChildRows)
+        End If
+    Next
+End Sub

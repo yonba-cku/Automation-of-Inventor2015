@@ -1,37 +1,70 @@
-﻿customPropertySet = ThisDoc.Document.PropertySets.Item("Inventor User Defined Properties")
+﻿Sub Main
+    ' Access the active document
+    Dim oDoc As Document
+    oDoc = ThisDoc.Document
+    
+    ' Get the layout name (filename only, no path)
+    Dim layoutName As String = System.IO.Path.GetFileName(oDoc.FullFileName)
 
-Dim iprop(13) As String
-iprop(1) = "Drawing Number"
-iprop(2) = "Assembly Name"
-iprop(3) = "Machine Model"
-iprop(4) = "Orig.ECN#"
-iprop(5) = "Orig.ECN Date"
-iprop(6) = "Drawn By"
-iprop(7) = "Checked By"
-iprop(8) = "Agent"
-iprop(9) = "Dim Unit"
-iprop(10) = "Released By"
-iprop(11) = "Released Date"
-iprop(12) = "PJO#"
-iprop(13) = "PO#"
-
-For k = 1 To 13
-Dim prop(k) As String
-    Try
-        prop(k) = iProperties.Value("Custom", iprop(k))
-    Catch
-        'Assume error means not found
-        customPropertySet.Add("", iprop(k))
-        iProperties.Value("Custom", iprop(k)) = "null"
-    End Try
-Next
-
-For j = 1 To 13
-    Dim var(j) As String
-    If iProperties.Value("Custom", iprop(j)) = "null" Then
-        var(j) = InputBox("A value is needed for iProperty: " & iprop(j), "Warning", "")
-        iProperties.Value("Custom", iprop(j)) = var(j)
+    ' Access the custom property set
+    Dim customPropertySet As PropertySet
+    customPropertySet = oDoc.PropertySets.Item("Inventor User Defined Properties")
+    
+    ' Define the list of required custom properties
+    Dim iprop(13) As String
+    iprop(1) = "Drawing Number"
+    iprop(2) = "Assembly Name"
+    iprop(3) = "Machine Model"
+    iprop(4) = "Orig.ECN#"
+    iprop(5) = "Orig.ECN Date"
+    iprop(6) = "Drawn By"
+    iprop(7) = "Checked By"
+    iprop(8) = "Agent"
+    iprop(9) = "Dim Unit"
+    iprop(10) = "Released By"
+    iprop(11) = "Released Date"
+    iprop(12) = "PJO#"
+    iprop(13) = "PO#"
+    
+    ' Ensure all properties exist, set to "null" if missing
+    For k = 1 To 13
+        On Error Resume Next
+        Dim Val As Object = iProperties.Value("Custom", iprop(k))
+        If Err.Number <> 0 Then
+            customPropertySet.Add("", iprop(k))
+            iProperties.Value("Custom", iprop(k)) = "null"
+            Err.Clear
+        End If
+        On Error Goto 0
+    Next
+    
+    ' Collect missing properties
+    Dim missingProps As String = ""
+    For j = 1 To 13
+        If iProperties.Value("Custom", iprop(j)) = "null" Then
+            missingProps &= iprop(j) & vbCrLf
+        End If
+    Next
+    
+    ' If there are missing values, prompt user
+    If missingProps <> "" Then
+        ' Voice alert with layout name
+        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        objSPVoice.Speak("The following iProperties are missing in layout " & layoutName)
+        
+        ' Popup message with layout name
+        Dim msg As String = "Layout: " & layoutName & vbCrLf & vbCrLf & _
+                            "The following iProperties need values:" & vbCrLf & vbCrLf & missingProps
+        MessageBox.Show(msg, "Custom iProperty Layout Check", MessageBoxButtons.OK, _
+                        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1)
+        
+        ' Prompt individually for each missing property
+        For j = 1 To 13
+            If iProperties.Value("Custom", iprop(j)) = "null" Then
+                Dim userVal As String = InputBox("Enter a value for iProperty: " & iprop(j) & vbCrLf & _
+                                                 "Layout: " & layoutName, "Custom iProperty Input", "")
+                iProperties.Value("Custom", iprop(j)) = userVal
+            End If
+        Next
     End If
-Next 
- 
- 
+End Sub

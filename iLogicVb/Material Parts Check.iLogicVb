@@ -1,16 +1,55 @@
-﻿
-If iProperties.Material = "Generic" Then
-		'___Use windows voice command____________
-	Dim objSPVoice,colVoices
-	objSPVoice = CreateObject("SAPI.SpVoice")
-	objSPVoice.Speak ("Material should not be Generic")
-	
-	i = MessageBox.Show("Material should not be Generic. Please select appropriate Material", "Material Check", MessageBoxButtons.OK, MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
-End If
+﻿Sub Main
+    ' Only run if this is an assembly
+    If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
+    
+    Dim oAsmDoc As AssemblyDocument
+    oAsmDoc = ThisDoc.Document
+    
+    ' Setup BOM views
+    Dim oBOM As BOM
+    oBOM = oAsmDoc.ComponentDefinition.BOM
+    
+    With oBOM
+        .StructuredViewEnabled = True
+        .StructuredViewFirstLevelOnly = False
+    End With
+    
+    ' Get structured BOM view
+    Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
+    
+    ' Run material check across all rows
+    Call CheckMaterials(oBOMViewStruc.BOMRows)
+End Sub
 
-
-
-
-
-
-
+' Recursive material check
+Private Sub CheckMaterials(oBOMRows As BOMRowsEnumerator)
+    For Each oBOMRow In oBOMRows
+        Dim oCompDef As ComponentDefinition = oBOMRow.ComponentDefinitions.Item(1)
+        Dim oRowDoc As Document = oCompDef.Document
+        
+        ' Skip non‑modifiable docs
+        If oRowDoc.IsModifiable = False Then Continue For
+        
+        ' If this is a part, check material
+        If TypeOf oCompDef Is PartComponentDefinition Then
+            If iProperties.Material(oRowDoc) = "Generic" Then
+                Dim partName As String = System.IO.Path.GetFileName(oRowDoc.FullFileName)
+                
+                ' Voice alert
+                Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+                objSPVoice.Speak("Material should not be Generic in part " & partName)
+                
+                ' Popup message
+                Dim msg As String = "Material should not be Generic." & vbCrLf & _
+                                    "Please select appropriate Material for: " & partName
+                MessageBox.Show(msg, "Material Check", MessageBoxButtons.OK, _
+                                MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
+            End If
+        End If
+        
+        ' Recurse into child rows
+        If Not (oBOMRow.ChildRows Is Nothing) Then
+            Call CheckMaterials(oBOMRow.ChildRows)
+        End If
+    Next
+End Sub

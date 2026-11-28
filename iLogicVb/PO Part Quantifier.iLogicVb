@@ -1,62 +1,11 @@
-﻿If iProperties.Value("Custom", "3Ti Assembly Number")=  "01" Then
+﻿Dim BatchQTY As String
+Dim partName As String
 
-	Exit Sub
-	End If
+partName = ThisDoc.Document.DisplayName   ' or use iProperties.Value("Custom","3Ti Assembly Number")
 
-If iProperties.Value("Custom", "3Ti Assembly Number")= "02"	Then
+BatchQTY = iProperties.Value("Custom", "PO Qty")
 
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "03"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "04"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "05"	Then
-
-	Exit Sub
-	End If	
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "06"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "07"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "08"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "09"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "10"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "11"	Then
-
-	Exit Sub
-	End If
-
-If iProperties.Value("Custom", "3Ti Assembly Number")= "12"	Then
-
-	Exit Sub
+If BatchQTY = "" Or BatchQTY = "0" Then
+    BatchQTY = InputBox("Enter Quantity of Purchase Order for: " & partName, "P.O. QTY", "")
+    iProperties.Value("Custom", "PO Qty") = BatchQTY
 End If
-
-BatchQTY = InputBox("Enter Quantity of Purchase Order", "P.O. QTY", "")
-    iProperties.Value("Custom", "PO Qty") = BatchQTY 

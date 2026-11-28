@@ -1,4 +1,11 @@
-﻿iProperties.Value("Custom", "Flat Size")= Round(SheetMetal.FlatExtentsLength, 3)  & """" & " x " & Round(SheetMetal.FlatExtentsWidth, 3)  & """" & " x " & Parameter("Thickness") & """"
-
-
-
+﻿Sub Main
+    ' Build flat size string dynamically
+    Dim flatSize As String
+    flatSize = Round(SheetMetal.FlatExtentsLength, 1) & " x " & _
+               Round(SheetMetal.FlatExtentsWidth, 1) & " x " & _
+               Parameter("Thickness")
+    
+    ' Update both properties with the same value
+    iProperties.Value("Custom", "Flat Size") = flatSize
+    iProperties.Value("Custom", "Stock Number") = flatSize
+End Sub

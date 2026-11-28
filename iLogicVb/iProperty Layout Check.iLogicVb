@@ -1,75 +1,62 @@
-﻿EmptyProperties = 0
+﻿Sub Main
+    ' Access the active document
+    Dim oDoc As Document
+    oDoc = ThisDoc.Document
+    
+    ' Get the layout name (filename only, no path)
+    Dim layoutName As String = System.IO.Path.GetFileName(oDoc.FullFileName)
 
-If Len(iProperties.Value("Custom", "Assembly Name")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    Dim EmptyProperties As Integer = 0
+    Dim missingList As String = ""
 
-If Len(iProperties.Value("Custom", "Agent")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' Check layout properties
+    Dim layoutProps() As String = {"Assembly Name","Agent","Orig.ECN Date","Orig.ECN#","Machine Model","Dim Unit","Checked By","Drawn By","Drawing Number"}
+    For Each propName In layoutProps
+        If Len(iProperties.Value("Custom", propName)) = 0 Then
+            EmptyProperties += 1
+            missingList &= propName & vbCrLf
+        End If
+    Next
 
-If Len(iProperties.Value("Custom", "Orig.ECN Date")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    If EmptyProperties > 0 Then
+        ' Voice alert with layout name
+        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        objSPVoice.Speak("The following layout iProperties are missing in " & layoutName & ": " & Replace(missingList, vbCrLf, ", "))
 
-If Len(iProperties.Value("Custom", "Orig.ECN#")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        ' Popup message listing missing properties with layout name
+        Dim msg As String = "Layout: " & layoutName & vbCrLf & vbCrLf & _
+                            "Not all layout iProperties have been filled out." & vbCrLf & vbCrLf & _
+                            "Missing fields:" & vbCrLf & missingList
+        MessageBox.Show(msg, "iProperties Layout Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
 
-If Len(iProperties.Value("Custom", "Machine Model")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        ' Open iLogic form
+        iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
+    End If
 
-If Len(iProperties.Value("Custom", "Dim Unit")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' Reset for production stamp check
+    EmptyProperties = 0
+    missingList = ""
 
-If Len(iProperties.Value("Custom", "Checked by")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' Check production stamp properties
+    Dim stampProps() As String = {"Released By","Released Date","PJO#","PO#"}
+    For Each propName In stampProps
+        If Len(iProperties.Value("Custom", propName)) = 0 Then
+            EmptyProperties += 1
+            missingList &= propName & vbCrLf
+        End If
+    Next
 
-If Len(iProperties.Value("Custom", "Drawn by")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    If EmptyProperties > 0 Then
+        ' Voice alert with layout name
+        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        objSPVoice.Speak("The following production stamp iProperties are missing in " & layoutName & ": " & Replace(missingList, vbCrLf, ", "))
 
-If Len(iProperties.Value("Custom", "Drawing Number")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        ' Popup message listing missing properties with layout name
+        Dim msg As String = "Layout: " & layoutName & vbCrLf & vbCrLf & _
+                            "Please fill-out For Production Stamp Tab with appropriate information!" & vbCrLf & vbCrLf & _
+                            "Missing fields:" & vbCrLf & missingList
+        MessageBox.Show(msg, "For Production Stamp Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
 
-
-
-If EmptyProperties > 0 Then
-	'___Use windows voice command____________
-	Dim objSPVoice,colVoices
-	objSPVoice = CreateObject("SAPI.SpVoice")
-	objSPVoice.Speak ("not all i properties have been filled out")
-	
-	i = MessageBox.Show("Not all iProperties have been filled out. Please enter the appropriate information!", "iProperties Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
-
-	iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
-
-End If
-
-If Len(iProperties.Value("Custom", "Released By")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-If Len(iProperties.Value("Custom", "Released Date")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-If Len(iProperties.Value("Custom", "PJO#")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-If Len(iProperties.Value("Custom", "PO#")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-If EmptyProperties > 0 Then
-
-	i = MessageBox.Show("Please fill-out For Production Stamp Tab with appropriate information!", "For Production Stamp Check", MessageBoxButtons.OK, MessageBoxIcon.Asterisk, MessageBoxDefaultButton.Button1)
-
-	iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
-	
-End If
+        iLogicForm.ShowGlobal("iProperty Layout Editor", FormMode.Modal)
+    End If
+End Sub

@@ -1,53 +1,51 @@
-﻿EmptyProperties = 0
+﻿Sub Main
+    ' Access the active document
+    Dim oDoc As Document
+    oDoc = ThisDoc.Document
+    
+    ' Get the part name (filename only, no path)
+    Dim partName As String = System.IO.Path.GetFileName(oDoc.FullFileName)
 
-If Len(iProperties.Value("Project", "Description")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    Dim EmptyProperties As Integer = 0
+    Dim missingList As String = ""
 
-If Len(iProperties.Value("Project", "Revision Number")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' List of required properties
+    Dim partProps() As String = {"Description","Revision Number","Stock Number","3Ti Assembly Number","3Ti Part Number","Client Part#","Finish","Hardness","Plating","Remarks"}
 
-If Len(iProperties.Value("Project", "Stock Number")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' Check each property
+    For Each propName In partProps
+        Dim Val As String
+        On Error Resume Next
+        Val = iProperties.Value("Project", propName)
+        If Err.Number <> 0 Then
+            Val = iProperties.Value("Custom", propName)
+            Err.Clear
+        End If
+        On Error Goto 0
 
-If Len(iProperties.Value("Custom", "3Ti Assembly Number")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        If Len(Val) = 0 Then
+            EmptyProperties += 1
+            missingList &= propName & vbCrLf
+        End If
+    Next
 
-If Len(iProperties.Value("Custom", "3Ti Part Number")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+    ' If any properties are missing
+    If EmptyProperties > 0 Then
+        ' Voice alert with part name
+        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        objSPVoice.Speak("The following iProperties are missing in part " & partName & ": " & Replace(missingList, vbCrLf, ", "))
 
-If Len(iProperties.Value("Custom", "Client Part#")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        ' Popup message listing missing properties with part name
+        Dim msg As String = "Part: " & partName & vbCrLf & vbCrLf & _
+                            "Not all iProperties have been filled out." & vbCrLf & vbCrLf & _
+                            "Missing fields:" & vbCrLf & missingList & vbCrLf & _
+                            "Please enter the appropriate information."
+        MessageBox.Show(msg, "iProperties Part Check", MessageBoxButtons.OK, MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
 
-If Len(iProperties.Value("Custom", "Finish")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
+        ' Open iLogic form for editing
+        iLogicForm.ShowGlobal("iProperty Editor", FormMode.Modal)
+    End If
 
-If Len(iProperties.Value("Custom", "Hardness")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-If Len(iProperties.Value("Custom", "Plating")) = 0 Then
-	EmptyProperties = EmptyProperties +1
-End If
-
-
-If EmptyProperties > 0 Then
-	'___Use windows voice command____________
-	Dim objSPVoice,colVoices
-	objSPVoice = CreateObject("SAPI.SpVoice")
-	objSPVoice.Speak ("not all i properties have been filled out")
-	
-	i = MessageBox.Show("Not all iProperties have been filled out. Please enter the appropriate information", "iProperties Check", MessageBoxButtons.OK, MessageBoxIcon.Hand, MessageBoxDefaultButton.Button1)
-
-	iLogicForm.ShowGlobal("iProperty Editor", FormMode.Modal)
-
-End If
-
-iLogicVb.RunExternalRule("Material Parts Check")
-
+    ' Run external material check rule
+    iLogicVb.RunExternalRule("Material Parts Check")
+End Sub

@@ -1,31 +1,67 @@
-﻿customPropertySet = ThisDoc.Document.PropertySets.Item("Inventor User Defined Properties")
+﻿Sub Main
+    ' Access the active document
+    Dim oDoc As Document
+    oDoc = ThisDoc.Document
+    
+    ' Get the part name (filename only, no path)
+    Dim partName As String = System.IO.Path.GetFileName(oDoc.FullFileName)
 
-Dim iprop(9) As String
-iprop(1) = "Hardness"
-iprop(2) = "Finish"
-iprop(3) = "Client Part#"
-iprop(4) = "Plating"
-iprop(5) = "Flat Size"
-iprop(6) = "3Ti Assembly Number"
-iprop(7) = "3Ti Part Number"
-iprop(8) = "BOM Qty"
-iprop(9) = "PO Qty"
-
-For k = 1 To 9
-Dim prop(k) As String
-    Try
-        prop(k) = iProperties.Value("Custom", iprop(k))
-    Catch
-        'Assume error means not found
-        customPropertySet.Add("", iprop(k))
-        iProperties.Value("Custom", iprop(k)) = "null"
-    End Try
-Next
-
-For j = 1 To 9
-    Dim var(j) As String
-    If iProperties.Value("Custom", iprop(j)) = "null" Then
-        var(j) = InputBox("A value is needed for iProperty: " & iprop(j), "Warning", "")
-        iProperties.Value("Custom", iprop(j)) = var(j)
+    ' Access the custom property set
+    Dim customPropertySet As PropertySet
+    customPropertySet = oDoc.PropertySets.Item("Inventor User Defined Properties")
+    
+    ' Define the list of required custom properties
+    Dim iprop(10) As String
+    iprop(1) = "Hardness"
+    iprop(2) = "Finish"
+    iprop(3) = "Client Part#"
+    iprop(4) = "Plating"
+    iprop(5) = "Flat Size"
+    iprop(6) = "3Ti Assembly Number"
+    iprop(7) = "3Ti Part Number"
+    iprop(8) = "BOM Qty"
+    iprop(9) = "PO Qty"
+    iprop(10) = "Remarks"
+    
+    ' Ensure all properties exist, set to "null" if missing
+    For k = 1 To 10
+        On Error Resume Next
+        Dim Val As Object = iProperties.Value("Custom", iprop(k))
+        If Err.Number <> 0 Then
+            customPropertySet.Add("", iprop(k))
+            iProperties.Value("Custom", iprop(k)) = "null"
+            Err.Clear
+        End If
+        On Error Goto 0
+    Next
+    
+    ' Collect missing properties
+    Dim missingProps As String = ""
+    For j = 1 To 10
+        If iProperties.Value("Custom", iprop(j)) = "null" Then
+            missingProps &= iprop(j) & vbCrLf
+        End If
+    Next
+    
+    ' If there are missing values, prompt user
+    If missingProps <> "" Then
+        ' Voice alert with part name
+        Dim objSPVoice As Object = CreateObject("SAPI.SpVoice")
+        objSPVoice.Speak("The following iProperties are missing in part " & partName)
+        
+        ' Popup message with part name
+        Dim msg As String = "Part: " & partName & vbCrLf & vbCrLf & _
+                            "The following iProperties need values:" & vbCrLf & vbCrLf & missingProps
+        MessageBox.Show(msg, "Custom iProperty Part Check", MessageBoxButtons.OK, _
+                        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1)
+        
+        ' Prompt individually for each missing property
+        For j = 1 To 10
+            If iProperties.Value("Custom", iprop(j)) = "null" Then
+                Dim userVal As String = InputBox("Enter a value for iProperty: " & iprop(j) & vbCrLf & _
+                                                 "Part: " & partName, "Custom iProperty Input", "")
+                iProperties.Value("Custom", iprop(j)) = userVal
+            End If
+        Next
     End If
-Next 
+End Sub
