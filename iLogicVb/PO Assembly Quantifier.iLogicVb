@@ -2,78 +2,50 @@
     ' Only run if this is an assembly document
     If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
     
-    Dim oGADoc As AssemblyDocument = ThisDoc.Document
+    Dim oAsmDoc As AssemblyDocument = ThisDoc.Document
     
     ' Check 3Ti Assembly Number and 3Ti Part Number
     Dim asmNum As String = iProperties.Value("Custom", "3Ti Assembly Number")
     Dim partNum As String = iProperties.Value("Custom", "3Ti Part Number")
     
     ' Only run if Assembly Number = 01 AND Part Number = 000
-    If Not (asmNum = "01" And partNum = "000") Then
-        'MessageBox.Show("Process terminated: Master assembly must have 3Ti Assembly Number = 01 AND 3Ti Part Number = 000.", "Condition Not Met")
-        Exit Sub
-    End If
+    If Not (asmNum = "01" And partNum = "000") Then Exit Sub
     
     ' Prompt for PO Qty at the master assembly level
     Dim masterQty As String = iProperties.Value("Custom", "PO Qty")
-    Dim newQty As String = InputBox("Enter Quantity of Purchase Order for: " & oGADoc.DisplayName, "P.O. QTY", masterQty)
+    Dim newQty As String = InputBox("Enter Quantity of Purchase Order for: " & oAsmDoc.DisplayName, "P.O. QTY", masterQty)
     
-    ' If user cancels or leaves unchanged, exit without updating anything
-    If newQty = "" Or newQty = masterQty Then
-        'MessageBox.Show("PO Qty unchanged or ignored. No updates applied.", "Process Cancelled")
-        Exit Sub
-    End If
+    If newQty = "" Or newQty = masterQty Then Exit Sub
     
     ' Update master assembly PO Qty
     iProperties.Value("Custom", "PO Qty") = newQty
     
     ' Setup BOM views
-    Dim oBOM As BOM = oGADoc.ComponentDefinition.BOM
-    With oBOM
-        .PartsOnlyViewEnabled = True
-        .StructuredViewEnabled = True
-        .StructuredViewFirstLevelOnly = False
-    End With
+    Dim oBOM As BOM = oAsmDoc.ComponentDefinition.BOM
+    oBOM.StructuredViewEnabled = True
+    oBOM.StructuredViewFirstLevelOnly = False
     
-    ' Update parts and assemblies only if master Qty was changed
-    Dim oBOMViewPO As BOMView = oBOM.BOMViews.Item("Parts Only")
-    SetPartQTYsFromBOM(oBOMViewPO, CInt(newQty))
-    
+    ' Start recursion from Structured BOM
     Dim oBOMViewStruc As BOMView = oBOM.BOMViews.Item("Structured")
-    SetAssemblyQTYsFromBOM(oBOMViewStruc.BOMRows, CInt(newQty))
+    UpdateQuantitiesRecursive(oBOMViewStruc.BOMRows, CInt(newQty))
 End Sub
 
-' Update part quantities to match BOM directly
-Sub SetPartQTYsFromBOM(ByVal oBOMViewPO As BOMView, ByVal masterQty As Integer)
-    For Each oBOMRowPO In oBOMViewPO.BOMRows
-        Dim oCompDef As ComponentDefinition = oBOMRowPO.ComponentDefinitions.Item(1)
-        Dim oRowDoc As Document = oCompDef.Document
+' Recursively update PO Qty for assemblies and parts
+Sub UpdateQuantitiesRecursive(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
+    For Each oRow As BOMRow In oBOMRows
+        Dim oCompDef As ComponentDefinition = oRow.ComponentDefinitions.Item(1)
+        Dim oDoc As Document = oCompDef.Document
         
-        If oRowDoc.IsModifiable = True Then
-            Dim qty As Integer = oBOMRowPO.TotalQuantity
-            iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = qty * masterQty
-        End If
-    Next
-End Sub
-
-' Update assembly quantities recursively
-Sub SetAssemblyQTYsFromBOM(oBOMRows As BOMRowsEnumerator, oParentQty As Integer)
-    For Each oBOMRowStruct In oBOMRows
-        Dim oCompDef As ComponentDefinition = oBOMRowStruct.ComponentDefinitions.Item(1)
-        Dim oRowDoc As Document = oCompDef.Document
+        If oDoc Is Nothing OrElse oDoc.IsModifiable = False Then Continue For
         
-        If Not (TypeOf oCompDef Is AssemblyComponentDefinition And oCompDef.BOMStructure = BOMStructureEnum.kNormalBOMStructure) Then Continue For
-        If oRowDoc.IsModifiable = False Then Continue For
+        Dim oQty As Integer = oRow.ItemQuantity * oParentQty
         
-        ' Calculate BOM quantity for this assembly
-        Dim oQty As Integer = oBOMRowStruct.ItemQuantity * oParentQty
+        ' Update PO Qty for both parts and assemblies
+        iProperties.Value(System.IO.Path.GetFileName(oDoc.FullFileName), "Custom", "PO Qty") = oQty
         
-        ' Update PO Qty for assemblies
-        iProperties.Value(System.IO.Path.GetFileName(oRowDoc.FullFileName), "Custom", "PO Qty") = oQty
-        
-        ' Recurse into child rows
-        If Not (oBOMRowStruct.ChildRows Is Nothing) Then
-            SetAssemblyQTYsFromBOM(oBOMRowStruct.ChildRows, oQty)
+        ' Recurse into child rows if present
+        If Not (oRow.ChildRows Is Nothing) Then
+            UpdateQuantitiesRecursive(oRow.ChildRows, oQty)
         End If
     Next
 End Sub
