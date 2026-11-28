@@ -1,4 +1,4 @@
-﻿Sub Main
+﻿   Sub Main
     ' Only run if this is an assembly document
     If ThisDoc.Document.DocumentType <> DocumentTypeEnum.kAssemblyDocumentObject Then Exit Sub
     
